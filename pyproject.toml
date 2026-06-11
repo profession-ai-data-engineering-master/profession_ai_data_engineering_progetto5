@@ -1,5 +1,8 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Rende importabile il package dalla root, a prescindere da come si invoca
+# pytest (`pytest` o `python -m pytest`).
+pythonpath = ["."]
 addopts = "--cov=bookscraper --cov-report=term-missing"
 
 [tool.coverage.run]
