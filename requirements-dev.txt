@@ -1,5 +1,8 @@
 -r requirements.txt
 
+# Lint e formattazione
+ruff
+
 # Test
 pytest
 pytest-cov
