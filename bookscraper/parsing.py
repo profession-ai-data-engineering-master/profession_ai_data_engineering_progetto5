@@ -98,38 +98,67 @@ def estrazione_product_pods_html(html):
         return []
 
 
+def _estrai_titolo(html):
+    """Estrae il titolo da un product_pod, o None se il tag manca."""
+    try:
+        return html.find("h3").find("a")["title"].strip()
+    except (AttributeError, TypeError, KeyError):
+        logger.warning(msg="Titolo mancante nel product_pod")
+        return None
+
+
+def _estrai_valutazione(html):
+    """Estrae la valutazione da un product_pod, o None se il tag manca."""
+    try:
+        return estrai_valutazione_da_classe(html.find("p", class_="star-rating")["class"])
+    except (AttributeError, TypeError, KeyError):
+        logger.warning(msg="Tag valutazione mancante nel product_pod")
+        return None
+
+
+def _estrai_prezzo(html):
+    """Estrae il prezzo da un product_pod, o None se il tag manca."""
+    try:
+        return estrai_prezzo(html.find("p", class_="price_color").get_text(strip=True))
+    except (AttributeError, TypeError):
+        logger.warning(msg="Tag prezzo mancante nel product_pod")
+        return None
+
+
+def _estrai_disponibilita(html):
+    """Estrae la disponibilità da un product_pod, o None se il tag manca."""
+    try:
+        return "in stock" in html.find("p", class_="availability").get_text(strip=True).lower()
+    except (AttributeError, TypeError):
+        logger.warning(msg="Tag disponibilità mancante nel product_pod")
+        return None
+
+
 def estrazione_product_pod_info(html):
     """
     Estrae le informazioni strutturate da un singolo blocco HTML product_pod.
 
+    Ogni campo viene estratto in modo indipendente: l'assenza di un campo non
+    azzera gli altri (il campo mancante resta ``None``). Un product_pod privo di
+    **titolo** — la chiave minima identificativa — viene invece scartato.
+
     :param html: Tag HTML rappresentante un singolo product_pod.
     :type html: bs4.element.Tag
-    :return: Dizionario contenente le informazioni del prodotto.
-    :rtype: dict
+    :return: Dizionario con le informazioni del prodotto, oppure None se il
+        record è privo di titolo e va saltato.
+    :rtype: dict or None
     """
-    try:
-        titolo = html.find("h3").find("a")["title"].strip()
-        valutazione_in_stelle = estrai_valutazione_da_classe(html.find("p", class_="star-rating")["class"])
-        prezzo = estrai_prezzo(html.find("p", class_="price_color").get_text(strip=True))
-        disponibilita = "in stock" in html.find("p", class_="availability").get_text(strip=True).lower()
+    titolo = _estrai_titolo(html)
+    if not titolo:
+        logger.warning(msg="product_pod privo di titolo: record saltato")
+        return None
 
-        product_pod_info = {
-            "titolo": titolo,
-            "valutazione_in_stelle": valutazione_in_stelle,
-            "prezzo": prezzo,
-            "disponibilita": disponibilita,
-        }
-
-        logger.info(msg="Estratte info per product pod", extra=product_pod_info)
-        return product_pod_info
-
-    except AttributeError as e:
-        logger.warning(msg=f"Tag mancante nell'HTML: {e}")
-    except Exception:
-        logger.error("Errore durante l'estrazione delle info da product pod", exc_info=True)
-    return {
-        "titolo": None,
-        "valutazione_in_stelle": None,
-        "prezzo": None,
-        "disponibilita": None,
+    product_pod_info = {
+        "titolo": titolo,
+        "valutazione_in_stelle": _estrai_valutazione(html),
+        "prezzo": _estrai_prezzo(html),
+        "disponibilita": _estrai_disponibilita(html),
     }
+
+    logger.info(msg="Estratte info per product pod", extra=product_pod_info)
+    return product_pod_info
