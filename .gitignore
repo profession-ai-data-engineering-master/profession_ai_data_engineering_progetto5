@@ -1,0 +1,13 @@
+# Output generati a runtime
+books.csv
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Ambienti virtuali
+.venv/
+venv/

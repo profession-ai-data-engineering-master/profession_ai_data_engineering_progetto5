@@ -40,16 +40,17 @@ per ulteriori elaborazioni.
 
 ## Come funziona
 
-Lo script è impostato come **pipeline funzionale**: l'HTML di ogni pagina del
+Lo script è organizzato come **pipeline funzionale**: l'HTML di ogni pagina del
 catalogo viene prodotto da un generatore e fatto scorrere attraverso una catena
 di funzioni di estrazione, trasformazione e salvataggio.
 
-1. **Navigazione** — con **Selenium** (Chrome headless) si apre il catalogo e si
-   scorrono le pagine seguendo il pulsante *next*, raccogliendo l'HTML di ognuna.
-2. **Parsing** — con **BeautifulSoup** si individuano i blocchi `product_pod` e
-   si estraggono titolo, rating, prezzo e disponibilità di ciascun libro.
-3. **Strutturazione e salvataggio** — i record vengono organizzati in un
-   DataFrame **pandas** e accodati al CSV pagina per pagina.
+1. **Navigazione** (`scraper.py`) — con **Selenium** (Chrome headless) si apre il
+   catalogo e si scorrono le pagine seguendo il pulsante *next*, raccogliendo
+   l'HTML di ognuna.
+2. **Parsing** (`parsing.py`) — con **BeautifulSoup** si individuano i blocchi
+   `product_pod` e si estraggono titolo, rating, prezzo e disponibilità.
+3. **Strutturazione e salvataggio** (`storage.py`) — i record vengono organizzati
+   in un DataFrame **pandas** e accodati al CSV pagina per pagina.
 
 La robustezza richiesta dalla consegna è gestita con:
 
@@ -62,27 +63,35 @@ La robustezza richiesta dalla consegna è gestita con:
 
 ## Struttura del repository
 
-| File | Descrizione |
-|---|---|
-| `profession_ai_data_engineering_progetto5.py` | Script della pipeline di scraping, in formato [jupytext](https://jupytext.readthedocs.io) *percent* (versionabile e diffabile). Include la consegna originale del progetto come blocco introduttivo. |
-| `README.md` | Questo documento |
+```
+bookscraper/
+├── __init__.py
+├── __main__.py     # abilita `python -m bookscraper`
+├── config.py       # costanti e configurazione del logging
+├── parsing.py      # estrazione dei dati dall'HTML (BeautifulSoup)
+├── scraper.py      # navigazione e raccolta HTML (Selenium)
+├── storage.py      # strutturazione e salvataggio su CSV (pandas)
+└── pipeline.py     # orchestrazione della pipeline + entry-point
+requirements.txt
+README.md
+```
+
+Importare un singolo modulo non ha side-effect: il logging viene configurato solo
+all'avvio della pipeline, non all'import, e le funzioni di parsing dipendono solo
+da BeautifulSoup (utile per testarle in isolamento).
 
 ## Esecuzione
 
-Lo script esegue l'intera pipeline end-to-end: naviga il catalogo, estrae i dati
-di ogni libro e li accoda a `books.csv`.
+Requisiti: **Python 3.11+** e **Google Chrome** installato (il ChromeDriver
+corrispondente è gestito automaticamente da Selenium Manager).
 
-Dipendenze Python:
+```bash
+# 1. Installa le dipendenze (preferibilmente in un virtualenv)
+pip install -r requirements.txt
 
-```
-selenium
-chromedriver-autoinstaller
-beautifulsoup4
-pandas
-tenacity
-ratelimit
-python-json-logger
+# 2. Avvia la pipeline
+python -m bookscraper
 ```
 
-L'ambiente deve inoltre disporre di **Google Chrome**; il ChromeDriver
-corrispondente viene risolto automaticamente da `chromedriver-autoinstaller`.
+Al termine viene generato `books.csv` nella cartella corrente, con una riga per
+ciascun libro del catalogo.
