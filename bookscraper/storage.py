@@ -1,6 +1,7 @@
 """Strutturazione dei dati e persistenza su CSV (pandas)."""
 
 import logging
+from typing import Any
 
 import pandas as pd
 
@@ -9,14 +10,11 @@ from .config import COLUMNS, OUTPUT_FILE_NAME
 logger = logging.getLogger(__name__)
 
 
-def inizializza_csv(output_file=OUTPUT_FILE_NAME):
+def inizializza_csv(output_file: str = OUTPUT_FILE_NAME) -> None:
     """
     Inizializza il CSV vuoto con le intestazioni predefinite.
 
     :param output_file: Percorso del file CSV da inizializzare.
-    :type output_file: str
-    :return: None
-    :rtype: None
     """
     try:
         pd.DataFrame(columns=COLUMNS).to_csv(output_file, index=False)
@@ -28,14 +26,14 @@ def inizializza_csv(output_file=OUTPUT_FILE_NAME):
         logger.error("Errore durante l'inizializzazione del CSV", exc_info=True)
 
 
-def converti_product_pods_to_dataframe(product_pods_info):
+def converti_product_pods_to_dataframe(
+    product_pods_info: list[dict[str, Any]],
+) -> pd.DataFrame:
     """
     Converte una lista di dizionari contenenti informazioni sui prodotti in un DataFrame Pandas.
 
     :param product_pods_info: Lista di dizionari con le informazioni estratte dai product_pod.
-    :type product_pods_info: list[dict]
     :return: DataFrame contenente le informazioni strutturate dei prodotti.
-    :rtype: pandas.DataFrame
     """
     try:
         if not product_pods_info:
@@ -57,16 +55,15 @@ def converti_product_pods_to_dataframe(product_pods_info):
         return pd.DataFrame()
 
 
-def salva_product_pods_df_to_csv(product_pods_df, output_file=OUTPUT_FILE_NAME):
+def salva_product_pods_df_to_csv(
+    product_pods_df: pd.DataFrame,
+    output_file: str = OUTPUT_FILE_NAME,
+) -> None:
     """
     Salva il DataFrame contenente informazioni sui prodotti accodandolo al CSV.
 
     :param product_pods_df: DataFrame con le informazioni da salvare.
-    :type product_pods_df: pandas.DataFrame
     :param output_file: Percorso del file CSV su cui accodare i dati.
-    :type output_file: str
-    :return: None
-    :rtype: None
     """
     try:
         if product_pods_df.empty:

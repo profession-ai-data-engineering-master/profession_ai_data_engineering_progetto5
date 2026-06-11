@@ -25,7 +25,7 @@ _CONSOLE_FORMAT = "%(asctime)s  %(levelname)-8s  %(name)s  %(message)s"
 _JSON_FORMAT = "%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s"
 
 
-def configure_logging():
+def configure_logging() -> None:
     """Configura il logging dell'applicazione.
 
     Va chiamata una sola volta, dall'entry-point (``pipeline.run``), e **non**
