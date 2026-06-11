@@ -1,5 +1,7 @@
 # Scraping di una libreria online
 
+[![CI](https://github.com/profession-ai-data-engineering-master/profession_ai_data_engineering_progetto5/actions/workflows/ci.yml/badge.svg)](https://github.com/profession-ai-data-engineering-master/profession_ai_data_engineering_progetto5/actions/workflows/ci.yml)
+
 Script di **web scraping** che raccoglie dati strutturati dal catalogo di una
 libreria online e li salva in CSV, pronti per l'analisi di mercato.
 
