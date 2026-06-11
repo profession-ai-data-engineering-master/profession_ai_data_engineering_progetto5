@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=bookscraper --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["bookscraper"]
+
+[tool.coverage.report]
+show_missing = true

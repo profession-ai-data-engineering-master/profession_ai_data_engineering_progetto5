@@ -106,10 +106,13 @@ bookscraper/
 ├── __main__.py     # abilita `python -m bookscraper`
 ├── config.py       # costanti e configurazione del logging
 ├── parsing.py      # estrazione dei dati dall'HTML (BeautifulSoup)
-├── scraper.py      # navigazione e raccolta HTML (Selenium)
+├── scraper.py      # navigazione e raccolta HTML (requests)
 ├── storage.py      # strutturazione e salvataggio su CSV (pandas)
 └── pipeline.py     # orchestrazione della pipeline + entry-point
+tests/              # suite di test (pytest)
 requirements.txt
+requirements-dev.txt # dipendenze di sviluppo (pytest, coverage)
+pyproject.toml      # configurazione di pytest e coverage
 README.md
 ```
 
@@ -134,3 +137,17 @@ LOG_TO_FILE=1 python -m bookscraper
 
 Al termine viene generato `books.csv` nella cartella corrente, con una riga per
 ciascun libro del catalogo.
+
+## Test
+
+La suite usa **pytest** e non tocca la rete: il parsing è testato su frammenti
+HTML che riproducono la struttura del sito, lo scraper con `requests` mockato e
+la persistenza su file CSV temporanei.
+
+```bash
+# Installa le dipendenze di sviluppo (include quelle di runtime)
+pip install -r requirements-dev.txt
+
+# Esegui la suite con report di coverage
+pytest
+```
