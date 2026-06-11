@@ -1,7 +1,5 @@
 # Scraping di una libreria online
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/profession-ai-data-engineering-master/profession_ai_data_engineering_progetto5/blob/main/profession_ai_data_engineering_progetto5.ipynb)
-
 Script di **web scraping** che raccoglie dati strutturati dal catalogo di una
 libreria online e li salva in CSV, pronti per l'analisi di mercato.
 
@@ -66,21 +64,15 @@ La robustezza richiesta dalla consegna è gestita con:
 
 | File | Descrizione |
 |---|---|
-| `profession_ai_data_engineering_progetto5.ipynb` | Notebook originale, eseguibile su Google Colab |
-| `profession_ai_data_engineering_progetto5.py` | Stesso contenuto in formato [jupytext](https://jupytext.readthedocs.io) *percent*, versionabile e diffabile |
+| `profession_ai_data_engineering_progetto5.py` | Script della pipeline di scraping, in formato [jupytext](https://jupytext.readthedocs.io) *percent* (versionabile e diffabile). Include la consegna originale del progetto come blocco introduttivo. |
 | `README.md` | Questo documento |
-
-> I due file contengono lo stesso codice: il `.ipynb` è comodo da eseguire, il
-> `.py` da leggere e versionare. La consegna originale completa è conservata
-> intatta come blocco introduttivo all'interno dello script.
 
 ## Esecuzione
 
-Il modo più semplice è **Google Colab**: apri il notebook con il badge in cima
-a questo README ed esegui le celle in ordine. La prima cella installa Chrome e
-ChromeDriver nell'ambiente Colab; al termine viene generato `books.csv`.
+Lo script esegue l'intera pipeline end-to-end: naviga il catalogo, estrae i dati
+di ogni libro e li accoda a `books.csv`.
 
-Per l'esecuzione in locale servono Chrome/ChromeDriver e le dipendenze Python:
+Dipendenze Python:
 
 ```
 selenium
@@ -91,3 +83,6 @@ tenacity
 ratelimit
 python-json-logger
 ```
+
+L'ambiente deve inoltre disporre di **Google Chrome**; il ChromeDriver
+corrispondente viene risolto automaticamente da `chromedriver-autoinstaller`.
