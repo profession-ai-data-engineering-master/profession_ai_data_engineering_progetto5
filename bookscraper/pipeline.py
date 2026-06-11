@@ -14,14 +14,11 @@ from .storage import (
 logger = logging.getLogger(__name__)
 
 
-def run(output_file=OUTPUT_FILE_NAME):
+def run(output_file: str = OUTPUT_FILE_NAME) -> None:
     """Esegue l'intera pipeline: naviga il catalogo, estrae i dati di ogni
     libro e li accoda al CSV, pagina per pagina.
 
     :param output_file: Percorso del CSV di output.
-    :type output_file: str
-    :return: None
-    :rtype: None
     """
     configure_logging()
     logger.info("Avvio della pipeline di scraping")
@@ -40,7 +37,7 @@ def run(output_file=OUTPUT_FILE_NAME):
     logger.info("Pipeline completata")
 
 
-def main():
+def main() -> None:
     """Entry-point da riga di comando."""
     run()
 

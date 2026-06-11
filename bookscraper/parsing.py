@@ -5,8 +5,9 @@ Dipendono solo da `bs4`: nessun I/O di rete.
 
 import logging
 import re
+from typing import Any
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 logger = logging.getLogger(__name__)
 
@@ -19,15 +20,13 @@ RATING_MAP = {
 }
 
 
-def estrai_valutazione_da_classe(classi):
+def estrai_valutazione_da_classe(classi: list[str]) -> int | None:
     """
     Estrae una valutazione numerica da una lista di classi CSS
     contenente una valutazione in formato testuale.
 
     :param classi: Lista di classi CSS da cui estrarre la valutazione.
-    :type classi: list
     :return: Valutazione numerica da 1 a 5, oppure None se non trovata o input non valido.
-    :rtype: int or None
     """
     try:
         if not isinstance(classi, list) or "star-rating" not in classi:
@@ -57,14 +56,12 @@ def estrai_valutazione_da_classe(classi):
         return None
 
 
-def estrai_prezzo(prezzo_str):
+def estrai_prezzo(prezzo_str: str) -> float | None:
     """
     Estrae il valore numerico del prezzo da una stringa che lo contiene.
 
     :param prezzo_str: Stringa contenente il prezzo.
-    :type prezzo_str: str
     :return: Valore del prezzo come numero in virgola mobile, oppure None se non trovato.
-    :rtype: float or None
     """
     try:
         match = re.search(r"([\d]+\.\d{2})", prezzo_str)
@@ -83,14 +80,12 @@ def estrai_prezzo(prezzo_str):
         return None
 
 
-def estrazione_product_pods_html(html):
+def estrazione_product_pods_html(html: str) -> list[Tag]:
     """
     Estrae tutti gli elementi HTML article con classe product_pod dalla pagina HTML.
 
     :param html: Contenuto HTML della pagina.
-    :type html: str
     :return: Lista di tag BeautifulSoup corrispondenti ai product_pod.
-    :rtype: list[bs4.element.Tag]
     """
     try:
         if not html:
@@ -114,7 +109,7 @@ def estrazione_product_pods_html(html):
         return []
 
 
-def _estrai_titolo(html):
+def _estrai_titolo(html: Tag) -> str | None:
     """Estrae il titolo da un product_pod, o None se il tag manca."""
     try:
         return html.find("h3").find("a")["title"].strip()
@@ -123,7 +118,7 @@ def _estrai_titolo(html):
         return None
 
 
-def _estrai_valutazione(html):
+def _estrai_valutazione(html: Tag) -> int | None:
     """Estrae la valutazione da un product_pod, o None se il tag manca."""
     try:
         return estrai_valutazione_da_classe(html.find("p", class_="star-rating")["class"])
@@ -132,7 +127,7 @@ def _estrai_valutazione(html):
         return None
 
 
-def _estrai_prezzo(html):
+def _estrai_prezzo(html: Tag) -> float | None:
     """Estrae il prezzo da un product_pod, o None se il tag manca."""
     try:
         return estrai_prezzo(html.find("p", class_="price_color").get_text(strip=True))
@@ -141,7 +136,7 @@ def _estrai_prezzo(html):
         return None
 
 
-def _estrai_disponibilita(html):
+def _estrai_disponibilita(html: Tag) -> bool | None:
     """Estrae la disponibilità da un product_pod, o None se il tag manca."""
     try:
         return "in stock" in html.find("p", class_="availability").get_text(strip=True).lower()
@@ -150,7 +145,7 @@ def _estrai_disponibilita(html):
         return None
 
 
-def estrazione_product_pod_info(html):
+def estrazione_product_pod_info(html: Tag) -> dict[str, Any] | None:
     """
     Estrae le informazioni strutturate da un singolo blocco HTML product_pod.
 
@@ -159,10 +154,8 @@ def estrazione_product_pod_info(html):
     **titolo** — la chiave minima identificativa — viene invece scartato.
 
     :param html: Tag HTML rappresentante un singolo product_pod.
-    :type html: bs4.element.Tag
     :return: Dizionario con le informazioni del prodotto, oppure None se il
         record è privo di titolo e va saltato.
-    :rtype: dict or None
     """
     titolo = _estrai_titolo(html)
     if not titolo:
