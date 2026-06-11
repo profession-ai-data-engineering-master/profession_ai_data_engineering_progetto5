@@ -1,7 +1,7 @@
 """Costanti e configurazione del logging.
 
-Modulo foglia: non importa nulla dal resto del package (e nemmeno Selenium),
-così può essere importato senza side-effect e senza dipendenze pesanti.
+Modulo foglia: non importa nulla dal resto del package, così può essere
+importato senza side-effect e senza dipendenze pesanti.
 """
 
 import logging.config

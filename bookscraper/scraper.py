@@ -1,76 +1,73 @@
-"""Navigazione del sito e raccolta dell'HTML via Selenium (Chrome headless).
+"""Navigazione del sito e raccolta dell'HTML via HTTP (requests).
 
-L'unico modulo che dipende da Selenium. Le opzioni di Chrome sono costruite in
-modo portabile (nessun path hardcoded): Selenium Manager individua Chrome e il
-driver da solo, e il profilo usa una cartella temporanea cross-platform.
+`books.toscrape.com` è un sito statico (HTML puro, niente JavaScript): l'HTML si
+ottiene con una semplice GET, senza bisogno di un browser. La paginazione viene
+seguita leggendo il link "next" da ogni pagina.
 """
 
 import logging
-import tempfile
+from urllib.parse import urljoin
 
+import requests
+from bs4 import BeautifulSoup
 from ratelimit import limits, sleep_and_retry
-from selenium import webdriver
-from selenium.common.exceptions import TimeoutException, WebDriverException
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from .config import BASE_URL
 
 logger = logging.getLogger(__name__)
 
+# User-Agent esplicito: buona educazione verso il server ed evita risposte
+# anomale a client "anonimi".
+HEADERS = {"User-Agent": "bookscraper/0.1 (+https://books.toscrape.com)"}
 
-def build_chrome_options():
-    """Costruisce le opzioni di Chrome per l'esecuzione headless e portabile.
-
-    :return: Opzioni configurate per il WebDriver.
-    :rtype: selenium.webdriver.chrome.options.Options
-    """
-    options = Options()
-    options.add_argument("--headless=new")
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--window-size=1920,1080")
-    # Profilo in una cartella temporanea valida su qualsiasi sistema operativo.
-    options.add_argument(f"--user-data-dir={tempfile.mkdtemp(prefix='bookscraper-chrome-')}")
-    return options
+REQUEST_TIMEOUT = 15
 
 
 @retry(
     reraise=True,
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=2, max=10),
-    retry=retry_if_exception_type((TimeoutException, WebDriverException)),
+    retry=retry_if_exception_type(requests.exceptions.RequestException),
 )
 @sleep_and_retry
 @limits(calls=1, period=1)
-def estrai_sorgente_pagina(driver):
+def scarica_pagina(url):
     """
-    Attende che tutti gli elementi della pagina con classe product_pod siano presenti
-    e restituisce il codice sorgente HTML della pagina corrente.
+    Scarica l'HTML di una pagina via GET, con retry e rate limiting.
 
-    :param driver: Istanza di Selenium WebDriver attiva.
-    :type driver: selenium.webdriver.remote.webdriver.WebDriver
-    :return: Codice sorgente HTML della pagina corrente.
+    :param url: URL della pagina da scaricare.
+    :type url: str
+    :return: Codice sorgente HTML della pagina.
     :rtype: str
     """
-    try:
-        WebDriverWait(driver, 15).until(
-            EC.presence_of_all_elements_located((By.CLASS_NAME, "product_pod"))
-        )
+    response = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    # Il server non dichiara il charset nell'header HTTP: requests lo indovina
+    # (Latin-1) e corromperebbe i caratteri non-ASCII. Le pagine sono UTF-8
+    # (<meta charset="utf-8">), quindi lo forziamo esplicitamente.
+    response.encoding = "utf-8"
+    logger.info(msg="Pagina scaricata", extra={"url": url, "status_code": response.status_code})
+    return response.text
 
-        pagina_corrente_element = driver.find_element(By.CLASS_NAME, "current")
-        pagina_corrente = pagina_corrente_element.text if pagina_corrente_element else "sconosciuta"
 
-        logger.info(msg="Estrazione sorgente pagina completata", extra={"pagina_corrente": pagina_corrente})
-        return driver.page_source
+def _trova_pagina_successiva(html, url_corrente):
+    """
+    Estrae l'URL assoluto della pagina successiva dal link "next", o None se la
+    paginazione è terminata.
 
-    except Exception:
-        logger.error("Errore durante l'estrazione del sorgente HTML della pagina", exc_info=True)
-        return ""
+    :param html: HTML della pagina corrente.
+    :type html: str
+    :param url_corrente: URL della pagina corrente, per risolvere il link relativo.
+    :type url_corrente: str
+    :return: URL assoluto della pagina successiva, oppure None.
+    :rtype: str or None
+    """
+    next_link = BeautifulSoup(html, "html.parser").select_one("li.next > a")
+    if not next_link or not next_link.get("href"):
+        logger.info(msg="Pagine terminate (nessun link 'next' trovato)")
+        return None
+    return urljoin(url_corrente, next_link["href"])
 
 
 def estrai_sorgenti_pagine():
@@ -80,33 +77,16 @@ def estrai_sorgenti_pagine():
     :yield: Codice sorgente HTML della pagina corrente.
     :rtype: generator of str
     """
-    try:
-        with webdriver.Chrome(options=build_chrome_options()) as driver:
-            logger.info(msg="Avvio navigazione books.toscrape.com")
-            driver.get(BASE_URL)
+    url = BASE_URL
+    logger.info(msg="Avvio navigazione books.toscrape.com")
+    while url:
+        try:
+            html = scarica_pagina(url)
+        except requests.exceptions.RequestException:
+            logger.error("Errore durante lo scarico di una pagina", exc_info=True)
+            break
 
-            WebDriverWait(driver, 15).until(
-                EC.presence_of_all_elements_located((By.CLASS_NAME, "product_pod"))
-            )
+        yield html
+        url = _trova_pagina_successiva(html, url)
 
-            while True:
-                try:
-                    yield estrai_sorgente_pagina(driver)
-                    next_button = driver.find_elements(By.XPATH, "//li[@class='next'][1]/a")
-
-                    if not next_button:
-                        logger.info(msg="Pagine terminate (nessun bottone 'next' trovato)")
-                        break
-
-                    next_button[0].click()
-                    logger.info(msg="Navigazione alla pagina successiva")
-
-                    WebDriverWait(driver, 10).until(
-                        EC.presence_of_all_elements_located((By.CLASS_NAME, "product_pod"))
-                    )
-                except Exception:
-                    logger.error("Errore durante la navigazione o l'estrazione di una pagina", exc_info=True)
-                    break
-
-    except Exception:
-        logger.error("Errore durante l'inizializzazione del driver o l'accesso al sito", exc_info=True)
+    logger.info(msg="Navigazione terminata")

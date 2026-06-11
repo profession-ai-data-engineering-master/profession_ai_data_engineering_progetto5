@@ -44,9 +44,9 @@ Lo script è organizzato come **pipeline funzionale**: l'HTML di ogni pagina del
 catalogo viene prodotto da un generatore e fatto scorrere attraverso una catena
 di funzioni di estrazione, trasformazione e salvataggio.
 
-1. **Navigazione** (`scraper.py`) — con **Selenium** (Chrome headless) si apre il
-   catalogo e si scorrono le pagine seguendo il pulsante *next*, raccogliendo
-   l'HTML di ognuna.
+1. **Navigazione** (`scraper.py`) — con **requests** si scarica l'HTML di ogni
+   pagina del catalogo e si segue il link *next* fino all'ultima. Il sito è
+   statico, quindi non serve un browser.
 2. **Parsing** (`parsing.py`) — con **BeautifulSoup** si individuano i blocchi
    `product_pod` e si estraggono titolo, rating, prezzo e disponibilità.
 3. **Strutturazione e salvataggio** (`storage.py`) — i record vengono organizzati
@@ -82,8 +82,7 @@ da BeautifulSoup (utile per testarle in isolamento).
 
 ## Esecuzione
 
-Requisiti: **Python 3.11+** e **Google Chrome** installato (il ChromeDriver
-corrispondente è gestito automaticamente da Selenium Manager).
+Requisiti: **Python 3.11+**. Nessun browser necessario (il sito è statico).
 
 ```bash
 # 1. Installa le dipendenze (preferibilmente in un virtualenv)
