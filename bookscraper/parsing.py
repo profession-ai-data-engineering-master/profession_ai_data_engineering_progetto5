@@ -21,7 +21,8 @@ RATING_MAP = {
 
 def estrai_valutazione_da_classe(classi):
     """
-    Estrae una valutazione numerica da una lista di classi CSS contenente una valutazione in formato testuale.
+    Estrae una valutazione numerica da una lista di classi CSS
+    contenente una valutazione in formato testuale.
 
     :param classi: Lista di classi CSS da cui estrarre la valutazione.
     :type classi: list
@@ -30,16 +31,25 @@ def estrai_valutazione_da_classe(classi):
     """
     try:
         if not isinstance(classi, list) or "star-rating" not in classi:
-            logger.warning(msg="Input non valido o 'star-rating' non presente", extra={"classi": classi})
+            logger.warning(
+                msg="Input non valido o 'star-rating' non presente",
+                extra={"classi": classi},
+            )
             return None
 
         for c in classi:
             if c in RATING_MAP:
                 valutazione = RATING_MAP[c]
-                logger.info(msg="Valutazione estratta correttamente", extra={"valutazione": valutazione})
+                logger.info(
+                    msg="Valutazione estratta correttamente",
+                    extra={"valutazione": valutazione},
+                )
                 return valutazione
 
-        logger.warning(msg="Nessuna valutazione trovata nella lista classi", extra={"classi": classi})
+        logger.warning(
+            msg="Nessuna valutazione trovata nella lista classi",
+            extra={"classi": classi},
+        )
         return None
 
     except Exception:
@@ -63,7 +73,10 @@ def estrai_prezzo(prezzo_str):
             logger.info(msg="Prezzo estratto correttamente", extra={"prezzo": valore})
             return valore
         else:
-            logger.warning(msg="Nessun prezzo trovato nella stringa", extra={"prezzo_str": prezzo_str})
+            logger.warning(
+                msg="Nessun prezzo trovato nella stringa",
+                extra={"prezzo_str": prezzo_str},
+            )
             return None
     except Exception:
         logger.error("Errore durante l'estrazione del prezzo", exc_info=True)
@@ -90,7 +103,10 @@ def estrazione_product_pods_html(html):
         if not product_pods:
             logger.warning(msg="Nessun tag 'product_pod' trovato nella pagina HTML")
 
-        logger.info(msg="Estrazione product pods html avvenuta con successo", extra={"tag_estratti": len(product_pods)})
+        logger.info(
+            msg="Estrazione product pods html avvenuta con successo",
+            extra={"tag_estratti": len(product_pods)},
+        )
         return product_pods
 
     except Exception:

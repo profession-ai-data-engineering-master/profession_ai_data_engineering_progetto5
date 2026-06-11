@@ -20,7 +20,10 @@ def inizializza_csv(output_file=OUTPUT_FILE_NAME):
     """
     try:
         pd.DataFrame(columns=COLUMNS).to_csv(output_file, index=False)
-        logger.info(msg=f"CSV inizializzato correttamente in '{output_file}'", extra={"columns": COLUMNS})
+        logger.info(
+            msg=f"CSV inizializzato correttamente in '{output_file}'",
+            extra={"columns": COLUMNS},
+        )
     except Exception:
         logger.error("Errore durante l'inizializzazione del CSV", exc_info=True)
 
@@ -70,6 +73,9 @@ def salva_product_pods_df_to_csv(product_pods_df, output_file=OUTPUT_FILE_NAME):
             logger.warning(msg=f"Attenzione: Dataframe vuoto, nessun dato scritto in {output_file}")
             return
         product_pods_df.to_csv(output_file, mode="a", header=False, index=False)
-        logger.info(msg=f"DataFrame trascritto in {output_file}", extra={"prodotti_inseriti": len(product_pods_df.index)})
+        logger.info(
+            msg=f"DataFrame trascritto in {output_file}",
+            extra={"prodotti_inseriti": len(product_pods_df.index)},
+        )
     except Exception:
         logger.error(f"Errore durante la scrittura del DataFrame in {output_file}", exc_info=True)
