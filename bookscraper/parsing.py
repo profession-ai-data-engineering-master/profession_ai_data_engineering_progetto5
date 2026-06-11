@@ -1,6 +1,6 @@
 """Funzioni di estrazione dei dati dall'HTML (parsing con BeautifulSoup).
 
-Dipendono solo da `bs4`: nessun I/O di rete, nessun Selenium.
+Dipendono solo da `bs4`: nessun I/O di rete.
 """
 
 import logging
