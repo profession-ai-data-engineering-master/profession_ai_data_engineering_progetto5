@@ -4,7 +4,8 @@ Modulo foglia: non importa nulla dal resto del package, così può essere
 importato senza side-effect e senza dipendenze pesanti.
 """
 
-import logging.config
+import logging
+import logging.handlers
 import os
 
 # --- Costanti del progetto -------------------------------------------------
@@ -20,48 +21,44 @@ COLUMNS = ["titolo", "valutazione_in_stelle", "prezzo", "disponibilita"]
 LOG_DIR = "logs"
 LOG_FILE = os.path.join(LOG_DIR, "app.log")
 
-# Log in formato JSON, compatibile con stack tipo ELK/Kibana per il
-# monitoraggio dell'esecuzione. I log INFO (verbosi) vanno su file; a console
-# si mostrano solo WARNING ed errori, per individuare le anomalie a colpo
-# d'occhio.
-LOGGING_CONFIG = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "json": {
-            "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
-            "format": "%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s",
-        }
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "json",
-            "level": "WARNING",
-        },
-        "file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": LOG_FILE,
-            "maxBytes": 5 * 1024 * 1024,
-            "backupCount": 5,
-            "encoding": "utf-8",
-            "formatter": "json",
-            "level": "INFO",
-        },
-    },
-    "root": {
-        "level": "DEBUG",
-        "handlers": ["console", "file"],
-    },
-}
+_CONSOLE_FORMAT = "%(asctime)s  %(levelname)-8s  %(name)s  %(message)s"
+_JSON_FORMAT = "%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s"
 
 
 def configure_logging():
     """Configura il logging dell'applicazione.
 
-    Va chiamata una sola volta, dall'entry-point (`pipeline.run`), e **non**
-    all'import: in questo modo importare un modulo del package non crea la
-    cartella dei log né riconfigura il logging globale.
+    Va chiamata una sola volta, dall'entry-point (``pipeline.run``), e **non**
+    all'import: importare un modulo del package non riconfigura il logging
+    globale.
+
+    Comportamento predefinito: log a console a livello INFO, formato leggibile.
+    Nessuna cartella ``logs/`` viene creata.
+
+    Per abilitare la scrittura su file rotante in formato JSON (compatibile con
+    stack ELK/Kibana), impostare la variabile d'ambiente ``LOG_TO_FILE=1`` prima
+    di eseguire la pipeline::
+
+        LOG_TO_FILE=1 python -m bookscraper
     """
-    os.makedirs(LOG_DIR, exist_ok=True)
-    logging.config.dictConfig(LOGGING_CONFIG)
+    root = logging.getLogger()
+    root.setLevel(logging.DEBUG)
+
+    console = logging.StreamHandler()
+    console.setLevel(logging.INFO)
+    console.setFormatter(logging.Formatter(_CONSOLE_FORMAT))
+    root.addHandler(console)
+
+    if os.environ.get("LOG_TO_FILE"):
+        from pythonjsonlogger import jsonlogger
+
+        os.makedirs(LOG_DIR, exist_ok=True)
+        file_handler = logging.handlers.RotatingFileHandler(
+            LOG_FILE,
+            maxBytes=5 * 1024 * 1024,
+            backupCount=5,
+            encoding="utf-8",
+        )
+        file_handler.setLevel(logging.INFO)
+        file_handler.setFormatter(jsonlogger.JsonFormatter(_JSON_FORMAT))
+        root.addHandler(file_handler)

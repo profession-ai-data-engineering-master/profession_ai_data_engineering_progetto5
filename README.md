@@ -95,8 +95,8 @@ La robustezza richiesta dalla consegna è gestita con:
 - **rate limiting** (`ratelimit`) per non sovraccaricare il sito;
 - **gestione dei dati mancanti**, così che l'assenza di un campo non interrompa
   l'esecuzione;
-- **logging in formato JSON** (compatibile con stack tipo ELK/Kibana) per il
-  monitoraggio dell'esecuzione.
+- **logging a console** (livello INFO, formato leggibile) per default; attivabile
+  su file rotante JSON (compatibile ELK/Kibana) con `LOG_TO_FILE=1`.
 
 ## Struttura del repository
 
@@ -127,6 +127,9 @@ pip install -r requirements.txt
 
 # 2. Avvia la pipeline
 python -m bookscraper
+
+# 2b. Con logging su file JSON (crea logs/app.log)
+LOG_TO_FILE=1 python -m bookscraper
 ```
 
 Al termine viene generato `books.csv` nella cartella corrente, con una riga per
