@@ -29,7 +29,11 @@ def run(output_file=OUTPUT_FILE_NAME):
     inizializza_csv(output_file)
     for sorgente in estrai_sorgenti_pagine():
         product_pods = list(estrazione_product_pods_html(sorgente))
-        product_pods_info = list(map(estrazione_product_pod_info, product_pods))
+        # estrazione_product_pod_info ritorna None per i pod privi di titolo:
+        # vanno scartati, non scritti come righe vuote nel CSV.
+        product_pods_info = [
+            info for info in map(estrazione_product_pod_info, product_pods) if info is not None
+        ]
         product_pods_df = converti_product_pods_to_dataframe(product_pods_info)
         salva_product_pods_df_to_csv(product_pods_df, output_file)
 
